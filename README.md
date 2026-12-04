@@ -99,10 +99,12 @@ docker compose exec app bin/console lexik:jwt:generate-keypair
 | `DATABASE_URL` | рядок підключення до PostgreSQL | `postgresql://app:app@database:5432/lavka?serverVersion=16&charset=utf8` |
 | `REDIS_URL` | адреса Redis | `redis://redis:6379` |
 | `MESSENGER_TRANSPORT_DSN` | транспорт черг | `redis://redis:6379/messages` |
-| `JWT_PASSPHRASE` | пароль до приватного ключа JWT | `change-me` |
+| `JWT_PASSPHRASE` | пароль до приватного ключа JWT | власне випадкове значення поза Git |
 | `CORS_ALLOW_ORIGIN` | дозволені origin для CORS | `^https?://(localhost\|127\.0\.0\.1)(:[0-9]+)?$` |
 | `CART_RESERVATION_TTL` | час життя резерву залишків (у секундах) | `900` |
 | `MESSENGER_CONSUMER_NAME` | унікальне ім'я споживача черги | `lavka-worker-1` |
+
+Перед генерацією JWT-ключів задайте власний `JWT_PASSPHRASE` у `.env.local`; для хостингу використовуйте окремий секрет у змінних середовища. У `.env` значення навмисно порожнє. Якщо опублікована фраза використовувалася на хостингу, замініть її разом із парою JWT-ключів і повторно розгорніть застосунок; раніше видані JWT стануть недійсними.
 
 ## Налаштування бази даних
 
