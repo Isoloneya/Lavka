@@ -338,6 +338,34 @@ final class CommerceApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
     }
 
+    public function testAdminCannotDemoteThemselvesThroughTheApi(): void
+    {
+        $this->authenticate('ROLE_ADMIN');
+        $me = $this->request('GET', '/api/v1/me');
+        $error = $this->request('PATCH', '/api/v1/admin/users/'.$me->id, (object) ['role' => 'ROLE_CUSTOMER']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('SELF_ROLE_CHANGE', $error->code);
+        $this->request('PATCH', '/api/v1/admin/users/'.$me->id, (object) ['role' => 'ROLE_ADMIN']);
+        self::assertResponseIsSuccessful();
+        $after = $this->request('GET', '/api/v1/me');
+        self::assertContains('ROLE_ADMIN', $after->roles);
+    }
+
+    public function testCatalogSearchTreatsWildcardsLiterallyAndIsBounded(): void
+    {
+        $this->authenticate('ROLE_ADMIN');
+        $this->createCatalog();
+        $all = $this->request('GET', '/api/v1/products?q=%25');
+        self::assertResponseIsSuccessful();
+        self::assertSame(0, $all->total);
+        $underscore = $this->request('GET', '/api/v1/products?q=_');
+        self::assertSame(0, $underscore->total);
+        $match = $this->request('GET', '/api/v1/products?q='.rawurlencode('Тов'));
+        self::assertSame(1, $match->total);
+        $this->request('GET', '/api/v1/products?q='.str_repeat('a', 201));
+        self::assertResponseStatusCodeSame(422);
+    }
+
     private function authenticate(string $role): void
     {
         $user = new User(Uuid::v7()->toRfc4122(), Uuid::v7()->toRfc4122().'@example.com');

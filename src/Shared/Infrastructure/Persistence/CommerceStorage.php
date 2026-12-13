@@ -52,7 +52,7 @@ final readonly class CommerceStorage implements CommerceRepository
         if (!is_string($variant)) {
             throw new ApiProblem(404, 'NOT_FOUND', 'Активний SKU не знайдено.');
         }
-        $this->db->executeStatement('INSERT INTO cart_item (id, cart_id, variant_id, quantity) VALUES (:id, :cart, :variant, :quantity) ON CONFLICT (cart_id, variant_id) DO UPDATE SET quantity = EXCLUDED.quantity', ['id' => Uuid::v7()->toRfc4122(), 'cart' => $cartId, 'variant' => $variant, 'quantity' => $quantity]);
+        $this->db->executeStatement('INSERT INTO cart_item (id, cart_id, variant_id, quantity) VALUES (:id, :cart, :variant, :quantity) ON CONFLICT (cart_id, variant_id) DO UPDATE SET quantity = LEAST(100, cart_item.quantity + EXCLUDED.quantity)', ['id' => Uuid::v7()->toRfc4122(), 'cart' => $cartId, 'variant' => $variant, 'quantity' => $quantity]);
     }
 
     public function removeItem(string $cartId, string $itemId): void

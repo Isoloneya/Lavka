@@ -32,9 +32,12 @@ final readonly class CatalogQuery
         };
         $where = "p.status = 'active' AND c.is_active = true";
         $params = ['currency' => $currency, 'group' => $group];
+        if (mb_strlen($search) > 200) {
+            throw new ApiProblem(422, 'VALIDATION_FAILED', 'Пошуковий запит не може бути довшим за 200 символів.', 'q');
+        }
         if ('' !== $search) {
             $where .= ' AND (p.name ILIKE :search OR p.description ILIKE :search)';
-            $params['search'] = '%'.$search.'%';
+            $params['search'] = '%'.addcslashes($search, '\\%_').'%';
         }
         if (null !== $category) {
             $where .= ' AND c.slug = :category';

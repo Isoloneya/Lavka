@@ -211,6 +211,18 @@ final class CheckoutApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testAddingAnExistingSkuIncreasesTheQuantityUpToTheLimit(): void
+    {
+        $cart = $this->cart();
+        $view = $this->request('POST', '/api/v1/carts/'.$cart->token.'/items', (object) ['sku' => 'DEMO-SHOE-42', 'quantity' => 2]);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $view->items);
+        self::assertSame(3, $view->items[0]->quantity);
+        $view = $this->request('POST', '/api/v1/carts/'.$cart->token.'/items', (object) ['sku' => 'DEMO-SHOE-42', 'quantity' => 100]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(100, $view->items[0]->quantity);
+    }
+
     private function createCartWithItem(): \stdClass
     {
         $cart = $this->request('POST', '/api/v1/carts', (object) ['currency' => 'UAH']);

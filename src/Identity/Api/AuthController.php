@@ -62,7 +62,12 @@ final class AuthController extends AbstractController
         $input->only('role', 'customer_group');
         $user = $users->find($id);
         if ($input->has('role')) {
-            $user->role = $input->choice('role', 'ROLE_CUSTOMER', 'ROLE_MANAGER', 'ROLE_ADMIN');
+            $role = $input->choice('role', 'ROLE_CUSTOMER', 'ROLE_MANAGER', 'ROLE_ADMIN');
+            $actor = $this->getUser();
+            if ($actor instanceof User && $actor->id === $user->id && 'ROLE_ADMIN' !== $role) {
+                throw new ApiProblem(422, 'SELF_ROLE_CHANGE', 'Власну роль адміністратора змінює інший адміністратор.', 'role');
+            }
+            $user->role = $role;
         }
         if ($input->has('customer_group')) {
             $user->customerGroup = null === $input->data->customer_group ? null : $input->text('customer_group', 64);
