@@ -196,6 +196,27 @@ final class CheckoutApiTest extends WebTestCase
         self::assertObjectHasProperty('errors', $result);
     }
 
+    public function testGraphqlLimitsTotalRowsAcrossAliases(): void
+    {
+        $fields = implode(' ', array_map(static fn (int $i): string => sprintf('p%d: products(page_size: 25) { total }', $i), range(1, 9)));
+        $result = $this->request('POST', '/api/graphql', (object) ['query' => '{ '.$fields.' }']);
+        self::assertObjectHasProperty('errors', $result);
+        self::assertStringContainsString('VALIDATION_FAILED', $result->errors[0]->message);
+
+        $result = $this->request('POST', '/api/graphql', (object) ['query' => '{ a: products(page_size: 25) { total } b: products(page_size: 25) { total } }']);
+        self::assertObjectNotHasProperty('errors', $result);
+    }
+
+    public function testGraphqlSharesRowBudgetAcrossListsAtTheBoundary(): void
+    {
+        $result = $this->request('POST', '/api/graphql', (object) ['query' => '{ categories(page_size: 100) { total } products(page_size: 100) { total } }']);
+        self::assertObjectNotHasProperty('errors', $result);
+
+        $result = $this->request('POST', '/api/graphql', (object) ['query' => '{ categories(page_size: 100) { total } products(page_size: 100) { total } extra: categories(page_size: 1) { total } }']);
+        self::assertObjectHasProperty('errors', $result);
+        self::assertStringContainsString('VALIDATION_FAILED', $result->errors[0]->message);
+    }
+
     public function testGuestCancellationAndSecondCartItemIsolation(): void
     {
         $first = $this->cart();

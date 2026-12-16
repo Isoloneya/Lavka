@@ -25,6 +25,8 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class GraphqlController extends AbstractController
 {
+    private const MAX_ROWS_PER_QUERY = 200;
+
     public function __construct(#[Autowire('%kernel.project_dir%/config/graphql.graphql')] private readonly string $schemaPath)
     {
     }
@@ -47,7 +49,8 @@ final class GraphqlController extends AbstractController
         $group = $user instanceof User ? $user->customerGroup : null;
         $staff = $this->isGranted('ROLE_MANAGER');
         $token = $request->headers->get('X-Cart-Token') ?? '';
-        $resolver = static function (mixed $root, mixed $args, mixed $context, ResolveInfo $info) use ($catalog, $carts, $orders, $id, $group, $staff, $token): mixed {
+        $requestedRows = 0;
+        $resolver = static function (mixed $root, mixed $args, mixed $context, ResolveInfo $info) use ($catalog, $carts, $orders, $id, $group, $staff, $token, &$requestedRows): mixed {
             if ('Query' !== $info->parentType->name) {
                 return is_object($root) ? ($root->{$info->fieldName} ?? null) : (is_array($root) ? ($root[$info->fieldName] ?? null) : null);
             }
@@ -56,6 +59,9 @@ final class GraphqlController extends AbstractController
                 $size = $args['page_size'] ?? 20;
                 if ($page < 1 || $page > 100000 || $size < 1 || $size > 100) {
                     throw new ApiProblem(422, 'VALIDATION_FAILED', 'Некоректна пагінація.');
+                }
+                if (in_array($info->fieldName, ['categories', 'products', 'orders'], true) && ($requestedRows += $size) > self::MAX_ROWS_PER_QUERY) {
+                    throw new ApiProblem(422, 'VALIDATION_FAILED', 'Забагато записів в одному запиті; зменште page_size або кількість полів.');
                 }
                 $currency = (new Input((object) ['currency' => $args['currency'] ?? 'UAH']))->currency();
 

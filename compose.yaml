@@ -23,7 +23,7 @@ services:
   app:
     <<: *app
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
 
   worker:
     <<: *app
@@ -38,7 +38,7 @@ services:
       POSTGRES_USER: app
       POSTGRES_PASSWORD: app
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
